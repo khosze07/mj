@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="description" content="香港／台灣麻雀計番記錄 App">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="麻雀計番">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<title>麻雀計番</title>
+<style>
+:root {
+  --bg: #0b1220;
+  --panel: #152238;
+  --panel2: #1c2d4a;
+  --card: #243b5a;
+  --line: #33507a;
+  --text: #e8eef8;
+  --muted: #9bb0cc;
+  --green: #22c55e;
+  --red: #ef4444;
+  --orange: #f59e0b;
+  --blue: #3b82f6;
+  --accent: #38bdf8;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: none; background: none; }
+.app { height: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; position: relative; background: linear-gradient(180deg, #0b1220, #111827 40%, #0b1220); }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 6px; gap: 8px; }
+.topbar h1 { font-size: 16px; margin: 0; font-weight: 700; letter-spacing: 0.5px; }
+.icon-btn { width: 40px; height: 40px; border-radius: 12px; background: var(--panel); display: grid; place-items: center; font-size: 18px; border: 1px solid var(--line); }
+.icon-btn:active { transform: scale(0.96); background: var(--panel2); }
+.main { flex: 1; overflow: auto; padding: 4px 12px 12px; }
+.table-wrap { position: relative; min-height: 420px; background: radial-gradient(ellipse at center, #14532d 0%, #0b3b24 55%, #062416 100%);
+  border-radius: 24px; border: 2px solid #1a6b45; box-shadow: inset 0 0 40px rgba(0,0,0,.35); margin-top: 6px; padding: 12px; }
+.seat { position: absolute; width: 118px; background: rgba(15,23,42,.88); border: 1px solid rgba(148,163,184,.35);
+  border-radius: 16px; padding: 8px; text-align: center; backdrop-filter: blur(6px); }
+.seat.top { top: 12px; left: 50%; transform: translateX(-50%); }
+.seat.left { left: 10px; top: 50%; transform: translateY(-50%); }
+.seat.right { right: 10px; top: 50%; transform: translateY(-50%); }
+.seat.bottom { bottom: 12px; left: 50%; transform: translateX(-50%); }
+.seat .avatar { width: 44px; height: 44px; border-radius: 50%; margin: 0 auto 4px; display: grid; place-items: center;
+  font-size: 22px; background: var(--card); border: 2px solid var(--line); position: relative; }
+.seat .name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat .score { font-size: 20px; font-weight: 800; margin-top: 2px; }
+.seat .score.pos { color: var(--green); }
+.seat .score.neg { color: var(--red); }
+.seat .score.zero { color: var(--text); }
+.badge-zhuang { position: absolute; top: -6px; right: -8px; background: var(--orange); color: #111; font-size: 11px;
+  font-weight: 800; padding: 2px 6px; border-radius: 999px; border: 1px solid #fff3; }
+.center-info { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); text-align: center; width: 150px; }
+.wind-label { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.jackpot { background: rgba(0,0,0,.35); border-radius: 12px; padding: 6px 8px; font-size: 12px; margin-bottom: 8px; border: 1px solid #ffffff22; }
+.jackpot strong { color: var(--orange); font-size: 16px; }
+.btn-draw { background: #1d4ed8; color: white; border-radius: 999px; padding: 8px 16px; font-weight: 700; font-size: 14px; border: 1px solid #60a5fa55; }
+.btn-draw:active { background: #1e40af; }
+.tabs { display: flex; gap: 6px; padding: 8px 12px calc(10px + var(--safe-bottom)); background: rgba(15,23,42,.95); border-top: 1px solid var(--line); }
+.tab { flex: 1; padding: 10px 4px; border-radius: 12px; background: var(--panel); color: var(--muted); font-size: 13px; font-weight: 700; border: 1px solid transparent; }
+.tab.active { background: #1e3a5f; color: white; border-color: var(--accent); }
+.screen { display: none; }
+.screen.active { display: block; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+.card h3 { margin: 0 0 8px; font-size: 14px; color: var(--accent); }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stat-pill { background: var(--panel2); border-radius: 12px; padding: 8px; font-size: 12px; }
+.stat-pill b { display: block; font-size: 18px; margin-top: 2px; }
+.title-tag { display: inline-block; background: #422006; color: #fdba74; border: 1px solid #9a3412; border-radius: 999px; padding: 2px 8px; font-size: 11px; margin: 2px; }
+.overlay { position: fixed; inset: 0; background: rgba(0,0,0,.62); z-index: 50; display: none; align-items: flex-end; justify-content: center; }
+.overlay.show { display: flex; }
+.sheet { width: 100%; max-width: 480px; max-height: 92vh; overflow: auto; background: #0f172a; border-radius: 20px 20px 0 0;
+  border: 1px solid var(--line); border-bottom: none; padding: 14px 14px calc(16px + var(--safe-bottom)); animation: up .2s ease; }
+@keyframes up { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+.sheet h2 { margin: 0 0 12px; font-size: 18px; }
+.sheet-close { float: right; width: 36px; height: 36px; border-radius: 10px; background: var(--panel); }
+.row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+label.field { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+input[type=text], input[type=number], select {
+  width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; outline: none; }
+input:focus, select:focus { border-color: var(--accent); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 14px; border-radius: 12px;
+  background: var(--blue); color: white; font-weight: 700; border: 1px solid #93c5fd44; min-height: 44px; }
+.btn:active { filter: brightness(.92); }
+.btn.block { width: 100%; }
+.btn.ghost { background: var(--panel); border: 1px solid var(--line); }
+.btn.danger { background: #b91c1c; }
+.btn.success { background: #15803d; }
+.btn.warn { background: #b45309; }
+.menu-list { display: flex; flex-direction: column; gap: 6px; }
+.menu-list button { text-align: left; padding: 14px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-weight: 600; }
+.menu-list button:active { background: var(--panel2); }
+.seg { display: flex; background: var(--panel); border-radius: 12px; padding: 3px; gap: 3px; margin-bottom: 10px; }
+.seg button { flex: 1; padding: 10px; border-radius: 10px; color: var(--muted); font-weight: 700; }
+.seg button.on { background: #1d4ed8; color: white; }
+.wheel-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 12px; }
+.wheel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px; text-align: center; }
+.wheel .lbl { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.wheel .val { font-size: 28px; font-weight: 800; margin: 6px 0; }
+.stepper { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.stepper button { min-width: 44px; height: 40px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); font-weight: 700; }
+.breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #082f49; border: 1px solid #0ea5e966;
+  border-radius: 12px; padding: 10px; margin: 8px 0 12px; }
+.breakdown div { text-align: center; font-size: 11px; color: var(--muted); }
+.breakdown b { display: block; color: white; font-size: 15px; margin-top: 2px; }
+.breakdown .total b { color: var(--orange); font-size: 18px; }
+.event { border-left: 3px solid var(--accent); padding: 8px 10px; background: var(--panel); border-radius: 0 12px 12px 0; margin-bottom: 8px; }
+.event .meta { font-size: 11px; color: var(--muted); }
+.event .delta { font-size: 12px; margin-top: 4px; }
+.chip { display: inline-block; padding: 4px 8px; border-radius: 999px; background: var(--panel2); font-size: 12px; margin: 2px; border: 1px solid var(--line); }
+.chip.on { background: #1d4ed8; border-color: #60a5fa; }
+.avatar-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.avatar-pick button { width: 48px; height: 48px; border-radius: 50%; font-size: 24px; background: var(--panel); border: 2px solid var(--line); }
+.avatar-pick button.on { border-color: var(--accent); background: #0c4a6e; }
+.empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+.toast { position: fixed; left: 50%; top: 58px; bottom: auto; transform: translateX(-50%); background: #111827ee; color: white;
+  padding: 10px 16px; border-radius: 999px; font-size: 13px; z-index: 30; display: none; border: 1px solid var(--line); max-width: 90%; }
+.toast.show { display: block; animation: up .2s ease; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid #ffffff10; }
+.toggle input { width: 44px; height: 24px; }
+.analysis { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.pay-row { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: var(--panel2); border-radius: 12px; margin-bottom: 6px; }
+.hidden { display: none !important; }
+.small { font-size: 12px; color: var(--muted); }
+.start-hero { text-align: center; padding: 24px 8px 8px; }
+.start-hero .logo { font-size: 48px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="topbar">
+    <button class="icon-btn" id="btnMenu" title="選單">☰</button>
+    <h1 id="titleText">麻雀計番</h1>
+    <button class="icon-btn" id="btnDice" title="擲骰">🎲</button>
+  </div>
+  <div class="main" id="main"></div>
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="table">現時賽果</button>
+    <button class="tab" data-tab="stats">統計數據</button>
+    <button class="tab" data-tab="history">詳細紀錄</button>
+  </div>
+</div>
+<div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+
+const AVATARS = ["😀","😎","🤓","😈","👻","🐼","🐯","🐸","🐵","🦊","🐷","🦄","🐲","🎩","🧢","👑"];
+const WINDS = ["東","南","西","北"];
+const STORAGE_KEY = "mahjong_fan_app_v1";
+const SEAT_POS = ["bottom","right","top","left"]; // 過莊順序：下→右→上→左
+const SEAT_LABEL = ["下家","右家","上家","左家"];
+
+function uid(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); }
+function roundHalf(n){ return Math.round(Number(n)*2)/2; }
+function fmt(n){ const x=roundHalf(n); return (x>0?"+":"")+x; }
+function fmtPlain(n){ const x=roundHalf(n); return Number.isInteger(x)?String(x):x.toFixed(1); }
+function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
+
+function defaultSettings(){
+  return {
+    name: "麻雀牌局",
+    rulePreset: "taiwan",
+    playerCount: 4,
+    base: 5,
+    tai: 1,
+    decimalMode: "0.5",
+    passDealerOnDraw: false,
+    autoCalcBase: true,
+    autoCalcDealerFan: true,
+    autoCalcLianZhuang: true,
+    recordDing: false,
+    jackpotEnabled: true,
+    jackpotPerDraw: 10,
+    hkMultiplier: 1
+  };
+}
+
+function emptyStats(){
+  return {
+    wins:0, selfDraws:0, discards:0, specialNet:0, specialCount:0,
+    winPoints:0, paidOnDiscard:0, paidOnOthersWin:0, jackpotNet:0,
+    fakeWins:0, maxWin:0, dealerWins:0
+  };
+}
+
+function makePlayer(name, avatar){
+  return { id: uid(), name: name||"玩家", avatar: avatar||"😀", score:0, stats: emptyStats() };
+}
+
+function newSession(settings, players){
+  return {
+    id: uid(),
+    createdAt: Date.now(),
+    settings: settings || defaultSettings(),
+    players: players || [0,1,2,3].map(i=>makePlayer("玩家"+(i+1), AVATARS[i])),
+    dealerSeat: 0,
+    consecutiveDealer: 0,
+    windCircle: 0,
+    windRound: 0,
+    jackpot: 0,
+    events: [],
+    finished: false
+  };
+}
+
+function loadStore(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return { session: null, history: [] };
+    return JSON.parse(raw);
+  } catch(e){ return { session: null, history: [] }; }
+}
+function saveStore(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify({ session: state.session, history: state.history }));
+}
+
+const state = {
+  store: loadStore(),
+  session: null,
+  history: [],
+  tab: "table",
+  ui: { winFan: 0, winMode: "win", discardSeat: "self", laKick: 0, claimJackpot: false, fakeWin: false }
+};
+
+state.session = state.store.session;
+state.history = state.store.history || [];
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+function openSheet(html){
+  document.getElementById("sheet").innerHTML = html;
+  document.getElementById("overlay").classList.add("show");
+}
+function closeSheet(){ document.getElementById("overlay").classList.remove("show"); }
+document.getElementById("overlay").addEventListener("click", (e)=>{ if(e.target.id==="overlay") closeSheet(); });
+
+function windText(s){
+  return WINDS[s.windCircle]+"圈"+WINDS[s.windRound]+"風";
+}
+
+function zhuangFanValue(session){
+  const st = session.settings;
+  if(!st.autoCalcDealerFan) return 0;
+  const consec = st.autoCalcLianZhuang ? session.consecutiveDealer : 0;
+  return 1 + 2 * consec;
+}
+
+function patternPoints(fan, settings){
+  return roundHalf(Number(fan) * Number(settings.tai));
+}
+
+function splitExact(total, n){
+  const base = roundHalf(total / n);
+  const arr = Array(n).fill(base);
+  let sum = roundHalf(base * n);
+  arr[0] = roundHalf(arr[0] + (total - sum));
+  return arr;
+}
+
+/** Compute win settlement deltas. seats are 0..3. */
+function computeWin(session, opts){
+  // opts: { winnerSeat, discardSeat: number|'self', fan, laKick, claimJackpot, fakeWin }
+  const st = session.settings;
+  const fan = Math.max(0, Math.min(600, Number(opts.fan)||0));
+  const pattern = patternPoints(opts.fakeWin ? -Math.abs(fan) : fan, st);
+  const base = st.autoCalcBase ? st.base : st.base;
+  const usedBase = opts.fakeWin ? -Math.abs(base) : base;
+  const zhuang = zhuangFanValue(session) * (opts.fakeWin ? -1 : 1);
+  const laKick = roundHalf(Number(opts.laKick)||0);
+  const winnerSeat = opts.winnerSeat;
+  const isSelf = opts.discardSeat === "self" || opts.discardSeat === winnerSeat;
+  const winnerIsDealer = winnerSeat === session.dealerSeat;
+  const deltas = [0,0,0,0];
+  let total = 0;
+  const breakdown = { base: usedBase, pattern, zhuang, selfMult: isSelf ? 3 : 1, laKick, jackpot: 0, total: 0, mode: isSelf ? (opts.fakeWin?"詐糊":"自摸"):"出銃" };
+
+  if(opts.fakeWin){
+    // treat like reverse self-draw + 拉
+    const per = usedBase + pattern; // both negative-ish
+    for(let seat=0; seat<4; seat++){
+      if(seat === winnerSeat) continue;
+      let pay = per; // negative means the "winner"(詐糊者) pays this magnitude... 
+      // 詐糊者 loses; others gain. per is negative (e.g. -5 + -30 = -35). 
+      // Each other player RECEIVES |per| from 詐糊者, i.e. deltas[other] -= per (since per negative, -= negative = gain)
+      if(seat === session.dealerSeat || winnerIsDealer){
+        // zhuang applied once from/to dealer relationship:
+        // formula: total for 詐糊者 = (usedBase+pattern)*3 - |zhuang wait| 
+        // Video: (-底 + -牌型)*3 - 莊番 - 拉  where 莊番 and 拉 are positive numbers subtracted
+      }
+    }
+    // Cleaner: compute total loss for fake winner, distribute gain to others
+    let loss = (usedBase + pattern) * 3; // negative
+    loss = loss - Math.abs(zhuang) - Math.abs(laKick); // more negative
+    // Actually video: (-底+-牌型)*3 - 莊番 - 拉, and zhuang in video is -1 in breakdown meaning the signed 莊番 line is -1, and formula uses -莊番 with 莊番=1
+    // Our zhuang is already negative when fakeWin. So:
+    // loss = (usedBase+pattern)*3 + zhuang - abs(laKick)? 
+    // usedBase=-5, pattern=-30, zhuang=-1, laKick=11
+    // (-5+-30)*3 + (-1) - 11 = -105 -1 -11 = -117. Yes if we do +zhuang -laKick
+    loss = (usedBase + pattern) * 3 + zhuang - Math.abs(laKick);
+    total = loss;
+    deltas[winnerSeat] = loss;
+    // distribute -loss among other 3 (gains)
+    const gains = splitExact(-loss, 3);
+    let gi = 0;
+    for(let seat=0; seat<4; seat++){
+      if(seat === winnerSeat) continue;
+      deltas[seat] = gains[gi++];
+    }
+    breakdown.total = total;
+    breakdown.laKick = -Math.abs(laKick);
+    return { deltas, total, breakdown, isSelf: true, fan, winnerSeat, discardSeat: "self" };
+  }
+
+  if(isSelf){
+    const per = usedBase + pattern;
+    for(let seat=0; seat<4; seat++){
+      if(seat === winnerSeat) continue;
+      let pay = per;
+      if(winnerIsDealer){
+        pay += Math.abs(zhuang) * (zhuang>=0?1:1); // each pays zhuang
+        pay += zhuang >= 0 ? Math.abs(zhuang) : 0;
+      }
+    }
+    // redo clearly:
+    // each of other 3 pays (base+pattern)
+    // if winner is dealer: each also pays zhuangFan
+    // if winner not dealer: only dealer pays extra zhuangFan
+    const z = Math.max(0, zhuang); // normal win zhuang positive
+    for(let seat=0; seat<4; seat++){
+      if(seat === winnerSeat) continue;
+      let pay = usedBase + pattern;
+      if(winnerIsDealer) pay += z;
+      else if(seat === session.dealerSeat) pay += z;
+      deltas[seat] -= pay;
+      deltas[winnerSeat] += pay;
+    }
+    if(laKick){
+      const parts = splitExact(Math.abs(laKick), 3);
+      let i=0;
+      for(let seat=0; seat<4; seat++){
+        if(seat === winnerSeat) continue;
+        const p = parts[i++];
+        deltas[seat] -= p;
+        deltas[winnerSeat] += p;
+      }
+    }
+    total = deltas[winnerSeat];
+  } else {
+    const discardSeat = Number(opts.discardSeat);
+    const z = Math.max(0, zhuang);
+    let pay = usedBase + pattern;
+    // dealer bonus if winner is dealer OR discarder is dealer
+    if(winnerIsDealer || discardSeat === session.dealerSeat) pay += z;
+    pay += Math.abs(laKick);
+    deltas[discardSeat] -= pay;
+    deltas[winnerSeat] += pay;
+    total = pay;
+  }
+
+  if(opts.claimJackpot && session.jackpot > 0){
+    breakdown.jackpot = session.jackpot;
+    deltas[winnerSeat] += session.jackpot;
+    total += session.jackpot;
+  }
+
+  breakdown.total = roundHalf(deltas[winnerSeat]);
+  // fix breakdown zhuang display
+  breakdown.zhuang = Math.max(0, zhuang);
+  return { deltas: deltas.map(roundHalf), total: roundHalf(total), breakdown, isSelf, fan, winnerSeat, discardSeat: opts.discardSeat };
+}
+
+function applyDeltas(session, deltas){
+  deltas.forEach((d,i)=>{ session.players[i].score = roundHalf(session.players[i].score + d); });
+}
+
+function advanceWind(session){
+  // after full dealer rotation through 4 seats for current wind, advance wind
+  // simplified: when dealer passes and we've completed 4 dealer changes for this windRound... 
+  // simpler visible model: windRound advances when dealer seat wraps from last back and circle logic
+  // Use: each time non-dealer wins (dealer passes), increment passCount; every 4 passes, advance windRound; every 4 windRounds, advance circle
+  if(session._passes == null) session._passes = 0;
+  session._passes++;
+  if(session._passes >= 4){
+    session._passes = 0;
+    session.windRound = (session.windRound + 1) % 4;
+    if(session.windRound === 0){
+      session.windCircle = (session.windCircle + 1) % 4;
+    }
+  }
+}
+
+function afterWinDealer(session, winnerSeat){
+  if(winnerSeat === session.dealerSeat){
+    session.consecutiveDealer += 1;
+  } else {
+    session.dealerSeat = (session.dealerSeat + 1) % 4;
+    session.consecutiveDealer = 0;
+    advanceWind(session);
+  }
+}
+
+function pushEvent(session, ev){
+  ev.id = uid();
+  ev.at = Date.now();
+  ev.scoresAfter = session.players.map(p=>p.score);
+  session.events.push(ev);
+}
+
+
+function computeWin(session, opts){
+  const st = session.settings;
+  const fanRaw = Number(opts.fan)||0;
+  if(fanRaw > 600) throw new Error("番數不可超過 600");
+  const fan = Math.max(0, Math.min(600, fanRaw));
+  const isFake = !!opts.fakeWin;
+  const pattern = patternPoints(isFake ? fan : fan, st) * (isFake ? -1 : 1);
+  const usedBase = (st.autoCalcBase ? st.base : st.base) * (isFake ? -1 : 1);
+  const zAbs = zhuangFanValue(session);
+  const laKick = roundHalf(Math.abs(Number(opts.laKick)||0));
+  const winnerSeat = opts.winnerSeat;
+  const isSelf = opts.discardSeat === "self" || opts.discardSeat === winnerSeat;
+  const winnerIsDealer = winnerSeat === session.dealerSeat;
+  const deltas = [0,0,0,0];
+  const breakdown = {
+    base: usedBase,
+    pattern,
+    zhuang: isFake ? -zAbs : zAbs,
+    selfMult: (isSelf || isFake) ? 3 : 1,
+    laKick: isFake ? -laKick : laKick,
+    jackpot: 0,
+    total: 0,
+    mode: isFake ? "詐糊" : (isSelf ? "自摸" : "出銃")
+  };
+
+  if(isFake){
+    // 總分 = (-底 + -牌型)*3 - 莊番 - 拉
+    const loss = (usedBase + pattern) * 3 - zAbs - laKick;
+    deltas[winnerSeat] = loss;
+    const gains = splitExact(-loss, 3);
+    let gi = 0;
+    for(let seat=0; seat<4; seat++){
+      if(seat === winnerSeat) continue;
+      deltas[seat] = gains[gi++];
+    }
+    breakdown.total = roundHalf(loss);
+    return { deltas: deltas.map(roundHalf), total: roundHalf(loss), breakdown, isSelf: true, fan, winnerSeat, discardSeat: "self", isFake: true };
+  }
+
+  if(isSelf){
+    for(let seat=0; seat<4; seat++){
+      if(seat === winnerSeat) continue;
+      let pay = usedBase + pattern;
+      if(winnerIsDealer) pay += zAbs;
+      else if(seat === session.dealerSeat) pay += zAbs;
+      deltas[seat] -= pay;
+      deltas[winnerSeat] += pay;
+    }
+    if(laKick){
+      const parts = splitExact(laKick, 3);
+      let i=0;
+      for(let seat=0; seat<4; seat++){
+        if(seat === winnerSeat) continue;
+        const p = parts[i++];
+        deltas[seat] -= p;
+        deltas[winnerSeat] += p;
+      }
+    }
+  } else {
+    const discardSeat = Number(opts.discardSeat);
+    let pay = usedBase + pattern;
+    if(winnerIsDealer || discardSeat === session.dealerSeat) pay += zAbs;
+    pay += laKick;
+    deltas[discardSeat] -= pay;
+    deltas[winnerSeat] += pay;
+  }
+
+  if(opts.claimJackpot && session.jackpot > 0){
+    breakdown.jackpot = session.jackpot;
+    deltas[winnerSeat] += session.jackpot;
+  }
+
+  breakdown.total = roundHalf(deltas[winnerSeat]);
+  return { deltas: deltas.map(roundHalf), total: breakdown.total, breakdown, isSelf, fan, winnerSeat, discardSeat: opts.discardSeat, isFake: false };
+}
+
+function specialAmount(session, amount, unit){
+  const a = roundHalf(Number(amount));
+  if(a < 0.5 || a > 5) throw new Error("特別賞罰須介乎 0.5 至 5 底/台/分");
+  if(unit === "底") return roundHalf(a * session.settings.base);
+  if(unit === "台") return roundHalf(a * session.settings.tai);
+  return a; // 分
+}
+
+function computeSpecial(session, opts){
+  // opts: { fromSeat, direction: '收'|'賠', target: 'all'|seatNumber, amount, unit }
+  const pts = specialAmount(session, opts.amount, opts.unit);
+  const deltas = [0,0,0,0];
+  const from = opts.fromSeat;
+  const sign = opts.direction === "收" ? 1 : -1; // 收 = from gains
+  if(opts.target === "all"){
+    for(let seat=0; seat<4; seat++){
+      if(seat === from) continue;
+      deltas[from] += sign * pts;
+      deltas[seat] -= sign * pts;
+    }
+  } else {
+    const to = Number(opts.target);
+    deltas[from] += sign * pts;
+    deltas[to] -= sign * pts;
+  }
+  return { deltas: deltas.map(roundHalf), points: pts };
+}
+
+function recordWin(session, opts){
+  const result = computeWin(session, opts);
+  applyDeltas(session, result.deltas);
+  const w = session.players[opts.winnerSeat];
+  if(!opts.fakeWin){
+    w.stats.wins += 1;
+    if(result.isSelf) w.stats.selfDraws += 1;
+    w.stats.winPoints = roundHalf(w.stats.winPoints + Math.max(0, result.total - (result.breakdown.jackpot||0)));
+    if(result.total > w.stats.maxWin) w.stats.maxWin = result.total;
+    if(opts.winnerSeat === session.dealerSeat) w.stats.dealerWins += 1;
+    if(!result.isSelf){
+      const dSeat = Number(opts.discardSeat);
+      session.players[dSeat].stats.discards += 1;
+      session.players[dSeat].stats.paidOnDiscard = roundHalf(session.players[dSeat].stats.paidOnDiscard + Math.abs(result.deltas[dSeat]));
+    } else {
+      for(let i=0;i<4;i++){
+        if(i===opts.winnerSeat) continue;
+        if(result.deltas[i]<0) session.players[i].stats.paidOnOthersWin = roundHalf(session.players[i].stats.paidOnOthersWin + (-result.deltas[i]));
+      }
+    }
+    if(opts.claimJackpot && session.jackpot>0){
+      w.stats.jackpotNet = roundHalf(w.stats.jackpotNet + session.jackpot);
+      session.jackpot = 0;
+    }
+  } else {
+    w.stats.fakeWins += 1;
+  }
+  pushEvent(session, {
+    type: opts.fakeWin ? "詐糊" : (result.isSelf ? "自摸" : "食糊"),
+    summary: (opts.fakeWin?"詐糊":(result.isSelf?"自摸":"食糊")) + " · " + w.name + " · " + result.breakdown.total + "分",
+    fan: result.fan,
+    breakdown: result.breakdown,
+    deltas: result.deltas,
+    winnerSeat: opts.winnerSeat,
+    discardSeat: opts.discardSeat,
+    claimJackpot: !!opts.claimJackpot
+  });
+  if(!opts.fakeWin) afterWinDealer(session, opts.winnerSeat);
+  saveStore();
+  return result;
+}
+
+function recordMultiWin(session, winners, discardSeat, shared){
+  // winners: [{seat, fan, laKick, claimJackpot}] ; each settled vs discarder
+  const results = [];
+  winners.forEach((w, idx)=>{
+    const r = recordWin(session, {
+      winnerSeat: w.seat,
+      discardSeat,
+      fan: w.fan,
+      laKick: w.laKick||0,
+      claimJackpot: idx===0 && !!w.claimJackpot,
+      fakeWin: false
+    });
+    // afterWinDealer already ran — for 一炮多響, dealer logic should only apply once based on whether any winner is dealer / first?
+    // Simplification: only first winner advances dealer. Undo extra advances from subsequent.
+    results.push(r);
+  });
+  return results;
+}
+
+function recordSpecial(session, opts){
+  const r = computeSpecial(session, opts);
+  applyDeltas(session, r.deltas);
+  const p = session.players[opts.fromSeat];
+  p.stats.specialCount += 1;
+  p.stats.specialNet = roundHalf(p.stats.specialNet + r.deltas[opts.fromSeat]);
+  pushEvent(session, {
+    type: "特別賞罰",
+    summary: p.name + " " + opts.direction + " " + opts.amount + opts.unit + (opts.target==="all"?"（每門）":""),
+    deltas: r.deltas,
+    meta: opts
+  });
+  saveStore();
+  return r;
+}
+
+function recordDraw(session){
+  const deltas = [0,0,0,0];
+  let jp = 0;
+  if(session.settings.jackpotEnabled){
+    jp = Number(session.settings.jackpotPerDraw)||0;
+    for(let i=0;i<4;i++){
+      deltas[i] -= jp;
+      session.players[i].stats.jackpotNet = roundHalf(session.players[i].stats.jackpotNet - jp);
+    }
+    session.jackpot = roundHalf(session.jackpot + jp*4);
+  }
+  applyDeltas(session, deltas);
+  if(session.settings.passDealerOnDraw){
+    session.dealerSeat = (session.dealerSeat + 1) % 4;
+    session.consecutiveDealer = 0;
+    advanceWind(session);
+  } else {
+    session.consecutiveDealer += 1;
+  }
+  pushEvent(session, {
+    type: "流局",
+    summary: "流局" + (jp ? (" · 各付彩池 "+jp+" · Jackpot "+session.jackpot) : ""),
+    deltas,
+    jackpot: session.jackpot
+  });
+  saveStore();
+}
+
+function undoLast(session){
+  if(!session.events.length) return false;
+  // Full rebuild from scratch for correctness
+  const events = session.events.slice(0, -1);
+  const settings = deepClone(session.settings);
+  const names = session.players.map(p=>({name:p.name, avatar:p.avatar, id:p.id}));
+  const fresh = newSession(settings, names.map(n=>makePlayer(n.name, n.avatar)));
+  fresh.id = session.id;
+  fresh.createdAt = session.createdAt;
+  fresh.players.forEach((p,i)=>{ p.id = names[i].id; });
+  // replay
+  state.session = fresh;
+  // We need to replay events — store enough info. For undo we keep a snapshot stack instead.
+  return false;
+}
+
+function rebuildFromSnapshots(session){
+  // prefer snapshot-based undo
+}
+
+function snapshotSession(session){
+  return deepClone({
+    players: session.players,
+    dealerSeat: session.dealerSeat,
+    consecutiveDealer: session.consecutiveDealer,
+    windCircle: session.windCircle,
+    windRound: session.windRound,
+    jackpot: session.jackpot,
+    _passes: session._passes||0
+  });
+}
+
+function restoreSnapshot(session, snap){
+  session.players = deepClone(snap.players);
+  session.dealerSeat = snap.dealerSeat;
+  session.consecutiveDealer = snap.consecutiveDealer;
+  session.windCircle = snap.windCircle;
+  session.windRound = snap.windRound;
+  session.jackpot = snap.jackpot;
+  session._passes = snap._passes||0;
+}
+
+function ensureSnapshots(session){
+  if(!session.snapshots) session.snapshots = [];
+}
+
+function commitEvent(session, ev, beforeSnap){
+  ensureSnapshots(session);
+  session.snapshots.push(beforeSnap);
+  pushEvent(session, ev);
+  saveStore();
+}
+
+// Redefine record* to use snapshots for undo
+function doWin(session, opts){
+  if((Number(opts.fan)||0) > 600){ toast("番數不可超過 600"); return null; }
+  const before = snapshotSession(session);
+  const result = computeWin(session, opts);
+  applyDeltas(session, result.deltas);
+  const w = session.players[opts.winnerSeat];
+  if(!opts.fakeWin){
+    w.stats.wins += 1;
+    if(result.isSelf) w.stats.selfDraws += 1;
+    const gained = result.deltas[opts.winnerSeat];
+    w.stats.winPoints = roundHalf(w.stats.winPoints + Math.max(0, gained - (result.breakdown.jackpot||0)));
+    if(gained > w.stats.maxWin) w.stats.maxWin = gained;
+    if(opts.winnerSeat === session.dealerSeat) w.stats.dealerWins += 1;
+    if(!result.isSelf){
+      const dSeat = Number(opts.discardSeat);
+      session.players[dSeat].stats.discards += 1;
+      session.players[dSeat].stats.paidOnDiscard = roundHalf(session.players[dSeat].stats.paidOnDiscard - result.deltas[dSeat]);
+    } else {
+      for(let i=0;i<4;i++){
+        if(i===opts.winnerSeat) continue;
+        if(result.deltas[i]<0) session.players[i].stats.paidOnOthersWin = roundHalf(session.players[i].stats.paidOnOthersWin - result.deltas[i]);
+      }
+    }
+    if(opts.claimJackpot && before.jackpot>0){
+      w.stats.jackpotNet = roundHalf(w.stats.jackpotNet + before.jackpot);
+      session.jackpot = 0;
+    }
+  } else {
+    w.stats.fakeWins += 1;
+  }
+  if(!opts.fakeWin) afterWinDealer(session, opts.winnerSeat);
+  commitEvent(session, {
+    type: opts.fakeWin ? "詐糊" : (result.isSelf ? "自摸" : "食糊"),
+    summary: (opts.fakeWin?"詐糊":(result.isSelf?"自摸":"食糊"))+" · "+w.name+" · "+fmtPlain(result.breakdown.total)+"分 · "+result.fan+"番",
+    fan: result.fan,
+    breakdown: result.breakdown,
+    deltas: result.deltas,
+    winnerSeat: opts.winnerSeat,
+    discardSeat: opts.discardSeat
+  }, before);
+  return result;
+}
+
+function doSpecial(session, opts){
+  const before = snapshotSession(session);
+  const r = computeSpecial(session, opts);
+  applyDeltas(session, r.deltas);
+  const p = session.players[opts.fromSeat];
+  p.stats.specialCount += 1;
+  p.stats.specialNet = roundHalf(p.stats.specialNet + r.deltas[opts.fromSeat]);
+  commitEvent(session, {
+    type: "特別賞罰",
+    summary: p.name+" "+opts.direction+" "+opts.amount+opts.unit+(opts.target==="all"?"（每門）":" → "+session.players[Number(opts.target)]?.name),
+    deltas: r.deltas,
+    meta: opts
+  }, before);
+  return r;
+}
+
+function doDraw(session){
+  const before = snapshotSession(session);
+  const deltas = [0,0,0,0];
+  let jp = 0;
+  if(session.settings.jackpotEnabled){
+    jp = Number(session.settings.jackpotPerDraw)||0;
+    for(let i=0;i<4;i++){
+      deltas[i] = -jp;
+      session.players[i].stats.jackpotNet = roundHalf(session.players[i].stats.jackpotNet - jp);
+    }
+    session.jackpot = roundHalf(session.jackpot + jp*4);
+  }
+  applyDeltas(session, deltas);
+  if(session.settings.passDealerOnDraw){
+    session.dealerSeat = (session.dealerSeat + 1) % 4;
+    session.consecutiveDealer = 0;
+    advanceWind(session);
+  } else {
+    session.consecutiveDealer += 1;
+  }
+  commitEvent(session, {
+    type: "流局",
+    summary: "流局"+(jp?(" · 各付 "+jp+" · 彩池 "+fmtPlain(session.jackpot)):""),
+    deltas, jackpot: session.jackpot
+  }, before);
+}
+
+function doUndo(session){
+  ensureSnapshots(session);
+  if(!session.events.length || !session.snapshots.length){ toast("沒有可還原的紀錄"); return; }
+  const snap = session.snapshots.pop();
+  session.events.pop();
+  restoreSnapshot(session, snap);
+  saveStore();
+  toast("已還原上一筆分數");
+}
+
+function settlePayments(players){
+  // minimal cash-flow to zero out nets (excluding jackpot held outside)
+  const arr = players.map((p,i)=>({i, name:p.name, v: roundHalf(p.score)}));
+  const pays = [];
+  const debtors = arr.filter(x=>x.v<0).sort((a,b)=>a.v-b.v);
+  const creditors = arr.filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  let di=0, ci=0;
+  while(di<debtors.length && ci<creditors.length){
+    const d = debtors[di], c = creditors[ci];
+    const amt = roundHalf(Math.min(-d.v, c.v));
+    if(amt > 0){
+      pays.push({ from: d.name, to: c.name, amount: amt, fromIdx: d.i, toIdx: c.i });
+      d.v = roundHalf(d.v + amt);
+      c.v = roundHalf(c.v - amt);
+    }
+    if(Math.abs(d.v) < 0.001) di++;
+    if(Math.abs(c.v) < 0.001) ci++;
+  }
+  return pays;
+}
+
+function computeTitles(session){
+  const ps = session.players;
+  const tags = ps.map(()=>[]);
+  const maxBy = (fn)=>{
+    const vals = ps.map(fn);
+    const m = Math.max(...vals);
+    if(m<=0) return [];
+    return vals.map((v,i)=>v===m?i:-1).filter(i=>i>=0);
+  };
+  maxBy(p=>p.stats.selfDraws).forEach(i=>tags[i].push("自摸王"));
+  maxBy(p=>p.stats.maxWin).forEach(i=>tags[i].push("大牌王"));
+  maxBy(p=>p.stats.dealerWins).forEach(i=>tags[i].push("連莊王"));
+  maxBy(p=>p.stats.wins).forEach(i=>tags[i].push("食糊王"));
+  // 運氣王: high self-draw rate among wins
+  maxBy(p=> p.stats.wins ? (p.stats.selfDraws / p.stats.wins) : 0).forEach(i=>{ if(ps[i].stats.wins) tags[i].push("運氣王"); });
+  // 細牌王: most wins but lowest avg win points
+  const avg = ps.map(p=> p.stats.wins ? p.stats.winPoints/p.stats.wins : Infinity);
+  const minAvg = Math.min(...avg.filter(x=>x!==Infinity));
+  if(minAvg!==Infinity){
+    avg.forEach((v,i)=>{ if(v===minAvg && ps[i].stats.wins>0) tags[i].push("細牌王"); });
+  }
+  return tags;
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+}
+
+function render(){
+  const main = document.getElementById("main");
+  const tabs = document.getElementById("tabs");
+  if(!state.session){
+    tabs.style.display = "none";
+    document.getElementById("titleText").textContent = "麻雀計番";
+    main.innerHTML = renderWelcome();
+    bindWelcome();
+    return;
+  }
+  tabs.style.display = "flex";
+  document.getElementById("titleText").textContent = state.session.settings.name || "麻雀計番";
+  if(state.tab === "table") main.innerHTML = renderTable();
+  else if(state.tab === "stats") main.innerHTML = renderStats();
+  else main.innerHTML = renderHistory();
+  bindTable();
+}
+
+function renderWelcome(){
+  const hist = state.history.slice().reverse().slice(0,8);
+  return '<div class="start-hero"><div class="logo">🀄️</div><h2 style="margin:0 0 6px">香港／台灣麻雀計番</h2>'+
+    '<p class="small">離線可用 · 資料存於本機</p></div>'+
+    '<button class="btn block success" id="btnNewGame">開始新牌局</button>'+
+    (state.store.session ? '<button class="btn block ghost" id="btnResume" style="margin-top:8px">繼續未完成牌局</button>' : '')+
+    '<div class="card" style="margin-top:14px"><h3>過往牌局</h3>'+
+    (hist.length? hist.map(h=>'<div class="event"><div><b>'+escapeHtml(h.settings?.name||"牌局")+'</b></div><div class="meta">'+new Date(h.createdAt).toLocaleString("zh-HK")+'</div>'+
+      '<div class="delta">'+h.players.map(p=>escapeHtml(p.name)+' '+fmt(p.score)).join(" · ")+'</div></div>').join("") : '<div class="empty">暫無歷史</div>')+
+    '</div>';
+}
+
+function bindWelcome(){
+  document.getElementById("btnNewGame")?.addEventListener("click", ()=>openNewGameSheet());
+  document.getElementById("btnResume")?.addEventListener("click", ()=>{
+    state.session = state.store.session;
+    saveStore();
+    render();
+  });
+}
+
+function renderTable(){
+  const s = state.session;
+  const seats = [0,1,2,3].map(i=>{
+    const p = s.players[i];
+    const isD = s.dealerSeat === i;
+    const scoreCls = p.score>0?"pos":(p.score<0?"neg":"zero");
+    const lian = isD && s.consecutiveDealer>0 ? ('連'+s.consecutiveDealer) : (isD ? "莊" : "");
+    return '<div class="seat '+SEAT_POS[i]+'" data-seat="'+i+'">'+
+      '<div class="avatar">'+p.avatar+(isD?'<span class="badge-zhuang">'+(s.consecutiveDealer>0?('連'+s.consecutiveDealer):'莊')+'</span>':'')+'</div>'+
+      '<div class="name">'+escapeHtml(p.name)+'</div>'+
+      '<div class="score '+scoreCls+'">'+fmtPlain(p.score)+'</div>'+
+      '</div>';
+  }).join("");
+  return '<div class="table-wrap">'+seats+
+    '<div class="center-info"><div class="wind-label">'+windText(s)+'</div>'+
+    '<div class="jackpot">Jackpot<br><strong>'+fmtPlain(s.jackpot)+'</strong></div>'+
+    '<button class="btn-draw" id="btnLiuJu">流局</button></div></div>'+
+    '<p class="small" style="text-align:center;margin:8px 0 0">點擊玩家記錄食糊／特別賞罰</p>';
+}
+
+function bindTable(){
+  document.querySelectorAll(".seat").forEach(el=>{
+    el.addEventListener("click", ()=>openPlayerActions(Number(el.dataset.seat)));
+  });
+  document.getElementById("btnLiuJu")?.addEventListener("click", ()=>{
+    if(!confirm("確認流局？")) return;
+    doDraw(state.session);
+    state.session = state.session;
+    state.store.session = state.session;
+    render();
+    toast("已記錄流局");
+  });
+}
+
+function renderStats(){
+  const s = state.session;
+  const titles = computeTitles(s);
+  let html = '<div class="card"><h3>數據關係說明</h3><div class="analysis">'+
+    '• <b>自摸</b>屬於<b>食糊</b>的一種（自摸次數 ≤ 食糊次數）。<br>'+
+    '• <b>出銃</b>表示該玩家因打出銃牌而支付的次數。<br>'+
+    '• <b>淨分</b> ≈ 食糊收入 − 他人糊牌支付 − 出銃支付 ＋ 特別賞罰 ＋ Jackpot 進出。<br>'+
+    '• 下方每位玩家已拆成各組成部分，方便對照。</div></div>';
+  s.players.forEach((p,i)=>{
+    const otherPay = p.stats.paidOnOthersWin;
+    const disc = p.stats.paidOnDiscard;
+    html += '<div class="card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'+
+      '<div style="font-size:28px">'+p.avatar+'</div><div><b>'+escapeHtml(p.name)+'</b>'+
+      '<div class="score '+(p.score>0?"pos":p.score<0?"neg":"zero")+'" style="font-size:18px">'+fmt(p.score)+'</div></div></div>'+
+      '<div>'+titles[i].map(t=>'<span class="title-tag">'+t+'</span>').join("")+'</div>'+
+      '<div class="stat-grid" style="margin-top:8px">'+
+      '<div class="stat-pill">食糊<b>'+p.stats.wins+'</b></div>'+
+      '<div class="stat-pill">自摸<b>'+p.stats.selfDraws+'</b></div>'+
+      '<div class="stat-pill">出銃<b>'+p.stats.discards+'</b></div>'+
+      '<div class="stat-pill">特別賞罰<b>'+p.stats.specialCount+'（'+fmt(p.stats.specialNet)+'）</b></div>'+
+      '<div class="stat-pill">食糊收入<b>'+fmt(p.stats.winPoints)+'</b></div>'+
+      '<div class="stat-pill">支付他人糊<b>'+fmt(-otherPay)+'</b></div>'+
+      '<div class="stat-pill">出銃支付<b>'+fmt(-disc)+'</b></div>'+
+      '<div class="stat-pill">Jackpot淨額<b>'+fmt(p.stats.jackpotNet)+'</b></div>'+
+      '</div></div>';
+  });
+  return html;
+}
+
+function renderHistory(){
+  const s = state.session;
+  if(!s.events.length) return '<div class="empty">尚未有紀錄<br>食糊、流局、特別賞罰都會出現喺度</div>';
+  return '<button class="btn ghost block" id="btnUndoTop" style="margin-bottom:10px">還原上一筆分數</button>'+
+    s.events.slice().reverse().map((ev,idx)=>{
+      const n = s.events.length - idx;
+      const deltas = (ev.deltas||[]).map((d,i)=> escapeHtml(s.players[i].name)+' '+fmt(d)).join(" · ");
+      return '<div class="event"><div class="meta">#'+n+' · '+new Date(ev.at).toLocaleTimeString("zh-HK")+' · '+escapeHtml(ev.type)+'</div>'+
+        '<div><b>'+escapeHtml(ev.summary)+'</b></div>'+
+        (ev.breakdown ? '<div class="small">底 '+ev.breakdown.base+' · 牌型 '+ev.breakdown.pattern+' · 莊番 '+ev.breakdown.zhuang+
+          (ev.breakdown.laKick?(' · 拉/踢 '+ev.breakdown.laKick):'')+
+          (ev.breakdown.jackpot?(' · JP '+ev.breakdown.jackpot):'')+' · 總分 '+ev.breakdown.total+'</div>' : '')+
+        '<div class="delta">'+deltas+'</div>'+
+        '<div class="small">之後：'+(ev.scoresAfter||[]).map((sc,i)=>escapeHtml(s.players[i].name)+' '+fmtPlain(sc)).join(" · ")+'</div></div>';
+    }).join("");
+}
+
+document.getElementById("main").addEventListener("click", (e)=>{
+  if(e.target.id==="btnUndoTop"){ doUndo(state.session); state.store.session=state.session; render(); }
+});
+
+function openPlayerActions(seat){
+  const p = state.session.players[seat];
+  openSheet('<button class="sheet-close" id="sc">✕</button><h2>'+p.avatar+' '+escapeHtml(p.name)+'</h2>'+
+    '<div class="menu-list">'+
+    '<button data-a="win">🀄️ 食糊／自摸</button>'+
+    '<button data-a="fake">⚠️ 詐糊</button>'+
+    '<button data-a="special">🎁 特別賞罰</button>'+
+    '<button data-a="dealer">🟠 設為莊家</button>'+
+    '</div>');
+  document.getElementById("sc").onclick = closeSheet;
+  document.querySelectorAll("#sheet [data-a]").forEach(btn=>{
+    btn.onclick = ()=>{
+      const a = btn.getAttribute("data-a");
+      if(a==="win") openWinSheet(seat, false);
+      else if(a==="fake") openWinSheet(seat, true);
+      else if(a==="special") openSpecialSheet(seat);
+      else if(a==="dealer"){
+        const before = snapshotSession(state.session);
+        state.session.dealerSeat = seat;
+        state.session.consecutiveDealer = 0;
+        commitEvent(state.session, { type:"莊家設定", summary: p.name+" 設為莊家", deltas:[0,0,0,0] }, before);
+        closeSheet(); render(); toast("已設定莊家");
+      }
+    };
+  });
+}
+
+function openWinSheet(winnerSeat, fakeWin){
+  const s = state.session;
+  let fan = 0;
+  let discard = "self";
+  let mode = "single"; // single | multi
+  let laKick = 0;
+  let claimJp = false;
+  const others = [0,1,2,3].filter(i=>i!==winnerSeat);
+
+  function paint(){
+    const preview = computeWin(s, { winnerSeat, discardSeat: discard, fan, laKick, claimJackpot: claimJp, fakeWin });
+    const bd = preview.breakdown;
+    openSheet('<button class="sheet-close" id="sc">✕</button><h2>'+(fakeWin?"詐糊":"食糊")+' · '+escapeHtml(s.players[winnerSeat].name)+'</h2>'+
+      (!fakeWin ? '<div class="seg"><button class="'+(mode==="single"?"on":"")+'" id="m1">食糊</button><button class="'+(mode==="multi"?"on":"")+'" id="m2">一炮多響</button></div>' : '')+
+      '<div class="wheel-wrap">'+
+      '<div class="wheel"><div class="lbl">牌型番數（0–600）</div><div class="val" id="fanVal">'+fan+'</div>'+
+      '<div class="stepper">'+
+      '<button data-d="-10">-10</button><button data-d="-1">-1</button><button data-d="1">+1</button><button data-d="10">+10</button><button data-d="50">+50</button>'+
+      '</div><div class="stepper" style="margin-top:6px"><button data-d="-0.5" class="hidden">-0.5</button>'+
+      '<button id="fanInputBtn">輸入</button></div></div>'+
+      '<div class="wheel"><div class="lbl">'+(fakeWin?"（詐糊按自摸結算）":"出銃者／自摸")+'</div>'+
+      '<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">'+
+      '<button class="chip '+(discard==="self"?"on":"")+'" data-disc="self">自摸</button>'+
+      others.map(i=>'<button class="chip '+(String(discard)===String(i)?"on":"")+'" data-disc="'+i+'">'+s.players[i].avatar+' '+escapeHtml(s.players[i].name)+'</button>').join("")+
+      '</div></div></div>'+
+      '<div class="row"><div style="flex:1"><label class="field">拉／踢半（可選，準確至 0.5）</label>'+
+      '<input type="number" id="laKick" step="0.5" min="0" value="'+laKick+'"></div></div>'+
+      (!fakeWin && s.jackpot>0 ? '<label class="toggle"><span>贏取 Jackpot（'+fmtPlain(s.jackpot)+'）</span><input type="checkbox" id="claimJp" '+(claimJp?"checked":"")+'></label>' : '')+
+      '<div class="breakdown">'+
+      '<div>底<b>'+bd.base+'</b></div><div>牌型<b>'+bd.pattern+'</b></div><div>莊番<b>'+bd.zhuang+'</b></div>'+
+      '<div>'+(bd.mode)+'<b>x'+bd.selfMult+'</b></div><div>拉/踢<b>'+bd.laKick+'</b></div><div class="total">總分<b>'+bd.total+'</b></div>'+
+      '</div>'+
+      '<div class="small" style="margin-bottom:8px">'+preview.deltas.map((d,i)=>escapeHtml(s.players[i].name)+' '+fmt(d)).join(" · ")+'</div>'+
+      '<button class="btn block success" id="confirmWin">確定</button>');
+
+    document.getElementById("sc").onclick = closeSheet;
+    document.getElementById("m1")?.addEventListener("click", ()=>{ mode="single"; paint(); });
+    document.getElementById("m2")?.addEventListener("click", ()=>{ mode="multi"; openMultiWinSheet(winnerSeat); });
+    document.querySelectorAll("#sheet [data-d]").forEach(b=>{
+      b.onclick = ()=>{
+        fan = Math.max(0, Math.min(600, fan + Number(b.getAttribute("data-d"))));
+        paint();
+      };
+    });
+    document.getElementById("fanInputBtn").onclick = ()=>{
+      const v = prompt("輸入番數（0–600）", String(fan));
+      if(v==null) return;
+      const n = Number(v);
+      if(Number.isNaN(n) || n<0 || n>600){ toast("番數須為 0 至 600"); return; }
+      fan = Math.floor(n);
+      paint();
+    };
+    document.querySelectorAll("#sheet [data-disc]").forEach(b=>{
+      b.onclick = ()=>{ discard = b.getAttribute("data-disc"); if(discard!=="self") discard = Number(discard); paint(); };
+    });
+    const laEl = document.getElementById('laKick');
+    const refreshPreview = ()=>{
+      laKick = roundHalf(Math.max(0, Number(laEl.value)||0));
+      claimJp = !!(document.getElementById('claimJp') && document.getElementById('claimJp').checked);
+      const preview2 = computeWin(s, { winnerSeat, discardSeat: discard, fan, laKick, claimJackpot: claimJp, fakeWin });
+      const bd2 = preview2.breakdown;
+      const box = document.querySelector('#sheet .breakdown');
+      if(box){
+        box.innerHTML = '<div>底<b>'+bd2.base+'</b></div><div>牌型<b>'+bd2.pattern+'</b></div><div>莊番<b>'+bd2.zhuang+'</b></div><div>'+bd2.mode+'<b>x'+bd2.selfMult+'</b></div><div>拉/踢<b>'+bd2.laKick+'</b></div><div class="total">總分<b>'+bd2.total+'</b></div>';
+      }
+      const deltaLine = box && box.nextElementSibling;
+      if(deltaLine && deltaLine.classList.contains('small')) deltaLine.textContent = preview2.deltas.map((d,i)=>s.players[i].name+' '+fmt(d)).join(' · ');
+    };
+    laEl.onchange = refreshPreview;
+    laEl.oninput = refreshPreview;
+    document.getElementById("claimJp")?.addEventListener("change", e=>{ claimJp = e.target.checked; paint(); });
+    document.getElementById("confirmWin").onclick = ()=>{
+      laKick = roundHalf(Math.max(0, Number(document.getElementById("laKick").value)||0));
+      try {
+        doWin(s, { winnerSeat, discardSeat: discard, fan, laKick, claimJackpot: claimJp, fakeWin });
+        state.store.session = s;
+        closeSheet(); render(); toast("已記錄");
+      } catch(err){ toast(err.message||String(err)); }
+    };
+  }
+  paint();
+}
+
+function openMultiWinSheet(firstSeat){
+  const s = state.session;
+  // Pick discarder then multiple winners
+  let discardSeat = null;
+  let selected = new Set([firstSeat]);
+  const fans = { [firstSeat]: 0 };
+
+  function paint(){
+    openSheet('<button class="sheet-close" id="sc">✕</button><h2>一炮多響</h2>'+
+      '<label class="field">出銃者</label><div class="row">'+
+      [0,1,2,3].map(i=>'<button class="chip '+(discardSeat===i?"on":"")+'" data-d="'+i+'">'+s.players[i].avatar+' '+escapeHtml(s.players[i].name)+'</button>').join("")+
+      '</div><label class="field">食糊玩家（可多選）同各人番數</label>'+
+      [0,1,2,3].filter(i=>i!==discardSeat).map(i=>'<div class="row" style="justify-content:space-between">'+
+        '<button class="chip '+(selected.has(i)?"on":"")+'" data-w="'+i+'">'+s.players[i].avatar+' '+escapeHtml(s.players[i].name)+'</button>'+
+        (selected.has(i)?'<input type="number" min="0" max="600" style="width:100px" data-f="'+i+'" value="'+(fans[i]||0)+'">':'')+
+        '</div>').join("")+
+      '<button class="btn block success" id="confirmMulti">確定（逐個對出銃者結算）</button>');
+    document.getElementById("sc").onclick = closeSheet;
+    document.querySelectorAll("#sheet [data-d]").forEach(b=>b.onclick=()=>{ discardSeat=Number(b.getAttribute("data-d")); selected.delete(discardSeat); paint(); });
+    document.querySelectorAll("#sheet [data-w]").forEach(b=>b.onclick=()=>{
+      const i=Number(b.getAttribute("data-w"));
+      if(selected.has(i)) selected.delete(i); else { selected.add(i); fans[i]=fans[i]||0; }
+      paint();
+    });
+    document.querySelectorAll("#sheet [data-f]").forEach(inp=>{
+      inp.onchange=()=>{ fans[Number(inp.getAttribute("data-f"))] = Math.max(0, Math.min(600, Number(inp.value)||0)); };
+    });
+    document.getElementById("confirmMulti").onclick = ()=>{
+      if(discardSeat==null){ toast("請選擇出銃者"); return; }
+      if(selected.size<1){ toast("請選擇至少一位食糊玩家"); return; }
+      document.querySelectorAll("#sheet [data-f]").forEach(inp=>{
+        fans[Number(inp.getAttribute("data-f"))] = Math.max(0, Math.min(600, Number(inp.value)||0));
+      });
+      // Dealer advance only once: apply wins but control dealer
+      const winners = [...selected];
+      const beforeDealer = { seat: s.dealerSeat, consec: s.consecutiveDealer, passes: s._passes||0, windC:s.windCircle, windR:s.windRound };
+      winners.forEach((seat, idx)=>{
+        const before = snapshotSession(s);
+        // temporarily prevent afterWinDealer side effects except last relevant
+        const result = computeWin(s, { winnerSeat: seat, discardSeat, fan: fans[seat]||0, laKick:0, claimJackpot:false, fakeWin:false });
+        applyDeltas(s, result.deltas);
+        const w = s.players[seat];
+        w.stats.wins += 1;
+        w.stats.winPoints = roundHalf(w.stats.winPoints + Math.max(0, result.deltas[seat]));
+        if(result.deltas[seat] > w.stats.maxWin) w.stats.maxWin = result.deltas[seat];
+        s.players[discardSeat].stats.discards += 1;
+        s.players[discardSeat].stats.paidOnDiscard = roundHalf(s.players[discardSeat].stats.paidOnDiscard - result.deltas[discardSeat]);
+        commitEvent(s, {
+          type: "食糊",
+          summary: "一炮多響 · "+w.name+" · "+fmtPlain(result.breakdown.total)+"分 · "+(fans[seat]||0)+"番",
+          fan: fans[seat]||0, breakdown: result.breakdown, deltas: result.deltas, winnerSeat: seat, discardSeat
+        }, before);
+      });
+      // Dealer: if any winner is dealer, dealer stays +1; else pass once
+      if(winners.includes(beforeDealer.seat)){
+        s.dealerSeat = beforeDealer.seat;
+        s.consecutiveDealer = beforeDealer.consec + 1;
+        s._passes = beforeDealer.passes;
+        s.windCircle = beforeDealer.windC;
+        s.windRound = beforeDealer.windR;
+      } else {
+        s.dealerSeat = (beforeDealer.seat + 1) % 4;
+        s.consecutiveDealer = 0;
+        s._passes = beforeDealer.passes;
+        s.windCircle = beforeDealer.windC;
+        s.windRound = beforeDealer.windR;
+        advanceWind(s);
+      }
+      saveStore();
+      closeSheet(); render(); toast("已記錄一炮多響");
+    };
+  }
+  paint();
+}
+
+function openSpecialSheet(fromSeat){
+  const s = state.session;
+  let direction = "收";
+  let target = "all";
+  let amount = 1;
+  let unit = "底";
+  function paint(){
+    openSheet('<button class="sheet-close" id="sc">✕</button><h2>特別賞罰 · '+escapeHtml(s.players[fromSeat].name)+'</h2>'+
+      '<div class="seg"><button class="'+(direction==="收"?"on":"")+'" id="d1">收</button><button class="'+(direction==="賠"?"on":"")+'" id="d2">賠</button></div>'+
+      '<label class="field">對象</label><div class="row">'+
+      '<button class="chip '+(target==="all"?"on":"")+'" data-t="all">每門</button>'+
+      [0,1,2,3].filter(i=>i!==fromSeat).map(i=>'<button class="chip '+(String(target)===String(i)?"on":"")+'" data-t="'+i+'">'+s.players[i].avatar+' '+escapeHtml(s.players[i].name)+'</button>').join("")+
+      '</div>'+
+      '<label class="field">數量（0.5–5，步進 0.5）</label>'+
+      '<div class="stepper" style="justify-content:flex-start;margin-bottom:8px">'+
+      '<button id="aMinus">-0.5</button><div class="val" style="font-size:24px;font-weight:800;min-width:64px;text-align:center" id="amt">'+amount+'</div><button id="aPlus">+0.5</button></div>'+
+      '<label class="field">單位</label><div class="row">'+
+      ["底","台","分"].map(u=>'<button class="chip '+(unit===u?"on":"")+'" data-u="'+u+'">'+u+'</button>').join("")+'</div>'+
+      '<p class="small">換算：底=數量×底數；台=數量×台數；分=直接分數。目前換算 = <b id="conv"></b></p>'+
+      '<button class="btn block success" id="confirmSp">確定</button>');
+    const conv = specialAmount(s, amount, unit);
+    document.getElementById("conv").textContent = fmtPlain(conv) + " 分" + (target==="all" ? " ×3門" : "");
+    document.getElementById("sc").onclick = closeSheet;
+    document.getElementById("d1").onclick = ()=>{ direction="收"; paint(); };
+    document.getElementById("d2").onclick = ()=>{ direction="賠"; paint(); };
+    document.querySelectorAll("#sheet [data-t]").forEach(b=>b.onclick=()=>{ const v=b.getAttribute("data-t"); target = v==="all"?"all":Number(v); paint(); });
+    document.querySelectorAll("#sheet [data-u]").forEach(b=>b.onclick=()=>{ unit=b.getAttribute("data-u"); paint(); });
+    document.getElementById("aMinus").onclick = ()=>{ amount = roundHalf(Math.max(0.5, amount-0.5)); paint(); };
+    document.getElementById("aPlus").onclick = ()=>{ amount = roundHalf(Math.min(5, amount+0.5)); paint(); };
+    document.getElementById("confirmSp").onclick = ()=>{
+      try {
+        doSpecial(s, { fromSeat, direction, target, amount, unit });
+        state.store.session = s;
+        closeSheet(); render(); toast("已記錄特別賞罰");
+      } catch(err){ toast(err.message||String(err)); }
+    };
+  }
+  paint();
+}
+
+function openMenu(){
+  if(!state.session){
+    openSheet('<button class="sheet-close" id="sc">✕</button><h2>選單</h2><div class="menu-list">'+
+      '<button data-m="new">新牌局</button><button data-m="info">App 資訊</button></div>');
+  } else {
+    openSheet('<button class="sheet-close" id="sc">✕</button><h2>選單</h2><div class="menu-list">'+
+      '<button data-m="new">新牌局</button>'+
+      '<button data-m="undo">還原分數</button>'+
+      '<button data-m="dealer">莊家設定</button>'+
+      '<button data-m="la">拉數／投降</button>'+
+      '<button data-m="swap">換人／換位</button>'+
+      '<button data-m="add">新增／改名玩家</button>'+
+      '<button data-m="settle">找數</button>'+
+      '<button data-m="share">分享賽果</button>'+
+      '<button data-m="settings">玩法設定</button>'+
+      '<button data-m="end">結束並存檔</button>'+
+      '<button data-m="info">App 資訊</button>'+
+      '</div>');
+  }
+  document.getElementById("sc").onclick = closeSheet;
+  document.querySelectorAll("#sheet [data-m]").forEach(b=>{
+    b.onclick = ()=>handleMenu(b.getAttribute("data-m"));
+  });
+}
+
+function handleMenu(m){
+  if(m==="new") openNewGameSheet();
+  else if(m==="undo"){ doUndo(state.session); state.store.session=state.session; closeSheet(); render(); }
+  else if(m==="dealer") openDealerSheet();
+  else if(m==="la") openLaSheet();
+  else if(m==="swap") openSwapSheet();
+  else if(m==="add") openRenameSheet();
+  else if(m==="settle") openSettleSheet();
+  else if(m==="share") shareResults();
+  else if(m==="settings") openSettingsSheet();
+  else if(m==="end") endSession();
+  else if(m==="info") openInfo();
+}
+
+function openNewGameSheet(){
+  const st = defaultSettings();
+  const players = [0,1,2,3].map(i=>({ name: "玩家"+(i+1), avatar: AVATARS[i] }));
+  function paint(){
+    openSheet('<button class="sheet-close" id="sc">✕</button><h2>新牌局設定</h2>'+
+      '<label class="field">玩法名稱</label><input type="text" id="gname" value="'+escapeHtml(st.name)+'">'+
+      '<label class="field" style="margin-top:8px">規則預設</label><div class="row">'+
+      '<button class="chip '+(st.rulePreset==="taiwan"?"on":"")+'" data-p="taiwan">台灣（底/台）</button>'+
+      '<button class="chip '+(st.rulePreset==="hongkong"?"on":"")+'" data-p="hongkong">香港（簡易）</button></div>'+
+      '<div class="row"><div style="flex:1"><label class="field">底</label><input type="number" id="base" value="'+st.base+'" step="0.5"></div>'+
+      '<div style="flex:1"><label class="field">台</label><input type="number" id="tai" value="'+st.tai+'" step="0.5"></div></div>'+
+      '<label class="toggle"><span>流局時過莊</span><input type="checkbox" id="passDraw" '+(st.passDealerOnDraw?"checked":"")+'></label>'+
+      '<label class="toggle"><span>自動計算底</span><input type="checkbox" id="autoBase" '+(st.autoCalcBase?"checked":"")+'></label>'+
+      '<label class="toggle"><span>自動計算莊家番</span><input type="checkbox" id="autoZ" '+(st.autoCalcDealerFan?"checked":"")+'></label>'+
+      '<label class="toggle"><span>自動計算連莊番</span><input type="checkbox" id="autoL" '+(st.autoCalcLianZhuang?"checked":"")+'></label>'+
+      '<label class="toggle"><span>啟用 Jackpot</span><input type="checkbox" id="jpOn" '+(st.jackpotEnabled?"checked":"")+'></label>'+
+      '<label class="field">流局時每位付彩池</label><input type="number" id="jpPay" value="'+st.jackpotPerDraw+'">'+
+      (st.rulePreset==="hongkong"?'<p class="small">香港模式：以「台」作為每番分值嘅簡易家規模型，並非官方統一計法。預設台可改為 1 或常用倍率。</p>':'')+
+      '<h3 style="margin:12px 0 8px;font-size:15px">四位玩家</h3>'+
+      players.map((p,i)=>'<div class="card" style="padding:8px"><div class="row" style="margin:0">'+
+        '<button class="icon-btn" data-av="'+i+'" style="font-size:22px">'+p.avatar+'</button>'+
+        '<input type="text" data-nm="'+i+'" value="'+escapeHtml(p.name)+'" style="flex:1"></div></div>').join("")+
+      '<button class="btn block success" id="startGame">開始牌局</button>');
+    document.getElementById("sc").onclick = closeSheet;
+    document.querySelectorAll("#sheet [data-p]").forEach(b=>b.onclick=()=>{
+      st.rulePreset = b.getAttribute("data-p");
+      if(st.rulePreset==="taiwan"){ st.base=5; st.tai=1; }
+      if(st.rulePreset==="hongkong"){ st.base=1; st.tai=1; st.name="香港麻雀"; }
+      paint();
+    });
+    document.querySelectorAll("#sheet [data-av]").forEach(b=>b.onclick=()=>{
+      const i=Number(b.getAttribute("data-av"));
+      openAvatarPick(av=>{ players[i].avatar=av; paint(); });
+    });
+    document.getElementById("startGame").onclick = ()=>{
+      st.name = document.getElementById("gname").value || "麻雀牌局";
+      st.base = Number(document.getElementById("base").value)||5;
+      st.tai = Number(document.getElementById("tai").value)||1;
+      st.passDealerOnDraw = document.getElementById("passDraw").checked;
+      st.autoCalcBase = document.getElementById("autoBase").checked;
+      st.autoCalcDealerFan = document.getElementById("autoZ").checked;
+      st.autoCalcLianZhuang = document.getElementById("autoL").checked;
+      st.jackpotEnabled = document.getElementById("jpOn").checked;
+      st.jackpotPerDraw = Number(document.getElementById("jpPay").value)||0;
+      document.querySelectorAll("#sheet [data-nm]").forEach(inp=>{
+        players[Number(inp.getAttribute("data-nm"))].name = inp.value || "玩家";
+      });
+      const sess = newSession(deepClone(st), players.map(p=>makePlayer(p.name, p.avatar)));
+      sess.snapshots = [];
+      state.session = sess;
+      state.store.session = sess;
+      saveStore();
+      closeSheet(); render(); toast("牌局開始 · 莊在下家");
+    };
+  }
+  paint();
+}
+
+function openAvatarPick(cb){
+  openSheet('<button class="sheet-close" id="sc">✕</button><h2>選擇頭像</h2><div class="avatar-pick">'+
+    AVATARS.map(a=>'<button data-a="'+a+'">'+a+'</button>').join("")+'</div>');
+  document.getElementById("sc").onclick = closeSheet;
+  document.querySelectorAll("#sheet [data-a]").forEach(b=>b.onclick=()=>{ cb(b.getAttribute("data-a")); });
+}
+
+function openDealerSheet(){
+  const s = state.session;
+  openSheet('<button class="sheet-close" id="sc">✕</button><h2>莊家設定</h2><div class="menu-list">'+
+    [0,1,2,3].map(i=>'<button data-s="'+i+'">'+(s.dealerSeat===i?"🟠 ":"")+s.players[i].avatar+" "+escapeHtml(s.players[i].name)+
+      (s.dealerSeat===i?("（現任"+(s.consecutiveDealer?(" 連"+s.consecutiveDealer):"")+"）"):"")+'</button>').join("")+
+    '</div><label class="field" style="margin-top:10px">連莊數</label><input type="number" id="lian" min="0" value="'+s.consecutiveDealer+'">'+
+    '<button class="btn block" style="margin-top:10px" id="saveLian">儲存連莊數</button>');
+  document.getElementById("sc").onclick = closeSheet;
+  document.querySelectorAll("#sheet [data-s]").forEach(b=>b.onclick=()=>{
+    const before = snapshotSession(s);
+    s.dealerSeat = Number(b.getAttribute("data-s"));
+    s.consecutiveDealer = 0;
+    commitEvent(s, { type:"莊家設定", summary: s.players[s.dealerSeat].name+" 設為莊家", deltas:[0,0,0,0] }, before);
+    closeSheet(); render();
+  });
+  document.getElementById("saveLian").onclick = ()=>{
+    const before = snapshotSession(s);
+    s.consecutiveDealer = Math.max(0, Number(document.getElementById("lian").value)||0);
+    commitEvent(s, { type:"莊家設定", summary: "連莊設為 "+s.consecutiveDealer, deltas:[0,0,0,0] }, before);
+    closeSheet(); render();
+  };
+}
+
+function openLaSheet(){
+  const s = state.session;
+  openSheet('<button class="sheet-close" id="sc">✕</button><h2>拉數／投降</h2>'+
+    '<p class="small">記錄一筆額外拉／踢金額：選擇支付者同收款方式。金額會準確至 0.5。</p>'+
+    '<label class="field">支付者（拉／投降方）</label><div class="row" id="payerRow">'+
+    [0,1,2,3].map(i=>'<button class="chip" data-p="'+i+'">'+s.players[i].avatar+' '+escapeHtml(s.players[i].name)+'</button>').join("")+'</div>'+
+    '<label class="field">分配</label><div class="row"><button class="chip on" data-t="all">每門均分收入</button></div>'+
+    '<label class="field">金額（分）</label><input type="number" id="laAmt" step="0.5" min="0.5" value="11">'+
+    '<button class="btn block warn" style="margin-top:10px" id="doLa">確認拉數</button>');
+  let payer = 0;
+  document.getElementById("sc").onclick = closeSheet;
+  document.querySelectorAll("#sheet [data-p]").forEach(b=>b.onclick=()=>{
+    payer = Number(b.getAttribute("data-p"));
+    document.querySelectorAll("#sheet [data-p]").forEach(x=>x.classList.toggle("on", Number(x.getAttribute("data-p"))===payer));
+  });
+  document.querySelector('#sheet [data-p="0"]').classList.add("on");
+  document.getElementById("doLa").onclick = ()=>{
+    const amt = roundHalf(Number(document.getElementById("laAmt").value)||0);
+    if(amt < 0.5){ toast("金額太小"); return; }
+    const before = snapshotSession(s);
+    const deltas = [0,0,0,0];
+    const parts = splitExact(amt, 3);
+    let i=0;
+    deltas[payer] -= amt;
+    for(let seat=0; seat<4; seat++){
+      if(seat===payer) continue;
+      deltas[seat] += parts[i++];
+    }
+    applyDeltas(s, deltas);
+    commitEvent(s, { type:"拉數", summary: s.players[payer].name+" 拉數 "+fmtPlain(amt), deltas }, before);
+    closeSheet(); render(); toast("已記錄拉數");
+  };
+}
+
+function openSwapSheet(){
+  const s = state.session;
+  openSheet('<button class="sheet-close" id="sc">✕</button><h2>換人／換位</h2>'+
+    '<div class="seg"><button class="on" id="t1">換位</button><button id="t2">換人（保留座位分數）</button></div>'+
+    '<div id="pane"></div>');
+  let mode = "swap";
+  function paint(){
+    document.getElementById("t1").className = mode==="swap"?"on":"";
+    document.getElementById("t2").className = mode==="replace"?"on":"";
+    if(mode==="swap"){
+      document.getElementById("pane").innerHTML = '<p class="small">選擇兩個座位互換玩家（分數一齊跟住走）。</p>'+
+        '<label class="field">座位 A</label><select id="a">'+[0,1,2,3].map(i=>'<option value="'+i+'">'+SEAT_LABEL[i]+' · '+escapeHtml(s.players[i].name)+'</option>').join("")+'</select>'+
+        '<label class="field" style="margin-top:8px">座位 B</label><select id="b">'+[0,1,2,3].map(i=>'<option value="'+i+'">'+SEAT_LABEL[i]+' · '+escapeHtml(s.players[i].name)+'</option>').join("")+'</select>'+
+        '<button class="btn block" style="margin-top:10px" id="go">互換</button>';
+      document.getElementById("go").onclick = ()=>{
+        const a = Number(document.getElementById("a").value), b = Number(document.getElementById("b").value);
+        if(a===b){ toast("請選擇兩個不同座位"); return; }
+        const before = snapshotSession(s);
+        const tmp = s.players[a]; s.players[a]=s.players[b]; s.players[b]=tmp;
+        // keep dealerSeat index as seat position (dealer stays on seat)
+        commitEvent(s, { type:"換位", summary: SEAT_LABEL[a]+" 與 "+SEAT_LABEL[b]+" 互換", deltas:[0,0,0,0] }, before);
+        closeSheet(); render();
+      };
+    } else {
+      document.getElementById("pane").innerHTML = '<p class="small">取代某座位玩家，預設保留該座位目前分數。</p>'+
+        '<label class="field">座位</label><select id="seat">'+[0,1,2,3].map(i=>'<option value="'+i+'">'+SEAT_LABEL[i]+' · '+escapeHtml(s.players[i].name)+'</option>').join("")+'</select>'+
+        '<label class="field" style="margin-top:8px">新暱稱</label><input type="text" id="nn" value="新玩家">'+
+        '<label class="field" style="margin-top:8px">頭像</label><div class="avatar-pick" id="av">'+AVATARS.map(a=>'<button data-a="'+a+'">'+a+'</button>').join("")+'</div>'+
+        '<button class="btn block" style="margin-top:10px" id="go">取代</button>';
+      let av = "😀";
+      document.querySelectorAll("#av [data-a]").forEach(b=>b.onclick=()=>{
+        av = b.getAttribute("data-a");
+        document.querySelectorAll("#av [data-a]").forEach(x=>x.classList.toggle("on", x.getAttribute("data-a")===av));
+      });
+      document.getElementById("go").onclick = ()=>{
+        const seat = Number(document.getElementById("seat").value);
+        const before = snapshotSession(s);
+        const old = s.players[seat];
+        const keepScore = old.score;
+        const keepStats = emptyStats(); // fresh personal stats for new person; score kept on seat
+        s.players[seat] = makePlayer(document.getElementById("nn").value||"新玩家", av);
+        s.players[seat].score = keepScore;
+        s.players[seat].stats = keepStats;
+        commitEvent(s, { type:"換人", summary: SEAT_LABEL[seat]+"："+old.name+" → "+s.players[seat].name+"（保留分數 "+fmtPlain(keepScore)+"）", deltas:[0,0,0,0] }, before);
+        closeSheet(); render();
+      };
+    }
+  }
+  document.getElementById("sc").onclick = closeSheet;
+  document.getElementById("t1").onclick = ()=>{ mode="swap"; paint(); };
+  document.getElementById("t2").onclick = ()=>{ mode="replace"; paint(); };
+  paint();
+}
+
+function openRenameSheet(){
+  const s = state.session;
+  openSheet('<button class="sheet-close" id="sc">✕</button><h2>玩家名稱／頭像</h2>'+
+    s.players.map((p,i)=>'<div class="card"><div class="row"><button class="icon-btn" data-av="'+i+'">'+p.avatar+'</button>'+
+      '<input type="text" data-n="'+i+'" value="'+escapeHtml(p.name)+'" style="flex:1"></div></div>').join("")+
+    '<button class="btn block" id="save">儲存</button>');
+  document.getElementById("sc").onclick = closeSheet;
+  document.querySelectorAll("#sheet [data-av]").forEach(b=>b.onclick=()=>{
+    const i=Number(b.getAttribute("data-av"));
+    openAvatarPick(av=>{ s.players[i].avatar=av; saveStore(); openRenameSheet(); });
+  });
+  document.getElementById("save").onclick = ()=>{
+    document.querySelectorAll("#sheet [data-n]").forEach(inp=>{
+      s.players[Number(inp.getAttribute("data-n"))].name = inp.value || "玩家";
+    });
+    saveStore(); closeSheet(); render(); toast("已更新玩家");
+  };
+}
+
+function openSettleSheet(){
+  const s = state.session;
+  const pays = settlePayments(s.players);
+  const sum = roundHalf(s.players.reduce((a,p)=>a+p.score,0));
+  openSheet('<button class="sheet-close" id="sc">✕</button><h2>找數</h2>'+
+    '<p class="small">以最少轉帳次數令各人淨分歸零。彩池 Jackpot 另計（現有 <b>'+fmtPlain(s.jackpot)+'</b>）。</p>'+
+    '<p class="small">目前四人分數總和：'+fmtPlain(sum)+(Math.abs(sum+s.jackpot)<0.001 || Math.abs(sum)<0.001 ? "（正常）" : "（注意：若有 Jackpot，總和可為 −Jackpot）")+'</p>'+
+    (pays.length? pays.map(p=>'<div class="pay-row"><span>'+escapeHtml(p.from)+' → '+escapeHtml(p.to)+'</span><b>'+fmtPlain(p.amount)+'</b></div>').join("") :
+      '<div class="empty">已撇數／無需找數</div>')+
+    '<button class="btn block ghost" id="copySettle">複製找數結果</button>');
+  document.getElementById("sc").onclick = closeSheet;
+  document.getElementById("copySettle").onclick = async ()=>{
+    const text = "【找數】\n"+pays.map(p=>p.from+" → "+p.to+"："+fmtPlain(p.amount)).join("\n")+
+      (s.jackpot?("\nJackpot 剩餘："+fmtPlain(s.jackpot)):"");
+    try { await navigator.clipboard.writeText(text); toast("已複製"); } catch(e){ prompt("複製以下內容", text); }
+  };
+}
+
+function shareResults(){
+  const s = state.session;
+  const text = "【"+s.settings.name+"】"+windText(s)+"\n"+
+    s.players.map(p=>p.avatar+" "+p.name+"："+fmt(p.score)).join("\n")+
+    "\nJackpot："+fmtPlain(s.jackpot)+"\n紀錄："+s.events.length+" 筆";
+  closeSheet();
+  if(navigator.share){
+    navigator.share({ title: s.settings.name, text }).catch(()=>{});
+  } else {
+    navigator.clipboard?.writeText(text).then(()=>toast("賽果已複製")).catch(()=>prompt("分享內容", text));
+  }
+}
+
+function openSettingsSheet(){
+  const st = state.session.settings;
+  openSheet('<button class="sheet-close" id="sc">✕</button><h2>玩法設定</h2>'+
+    '<p class="small">中途改規則只影響之後結算；已入帳紀錄唔會重算。</p>'+
+    '<label class="field">玩法名稱</label><input type="text" id="gname" value="'+escapeHtml(st.name)+'">'+
+    '<div class="row"><div style="flex:1"><label class="field">底</label><input type="number" id="base" value="'+st.base+'" step="0.5"></div>'+
+    '<div style="flex:1"><label class="field">台</label><input type="number" id="tai" value="'+st.tai+'" step="0.5"></div></div>'+
+    '<label class="toggle"><span>流局時過莊</span><input type="checkbox" id="passDraw" '+(st.passDealerOnDraw?"checked":"")+'></label>'+
+    '<label class="toggle"><span>自動計算莊家番</span><input type="checkbox" id="autoZ" '+(st.autoCalcDealerFan?"checked":"")+'></label>'+
+    '<label class="toggle"><span>自動計算連莊番</span><input type="checkbox" id="autoL" '+(st.autoCalcLianZhuang?"checked":"")+'></label>'+
+    '<label class="toggle"><span>啟用 Jackpot</span><input type="checkbox" id="jpOn" '+(st.jackpotEnabled?"checked":"")+'></label>'+
+    '<label class="field">流局付彩池</label><input type="number" id="jpPay" value="'+st.jackpotPerDraw+'">'+
+    '<button class="btn block" style="margin-top:10px" id="save">儲存</button>');
+  document.getElementById("sc").onclick = closeSheet;
+  document.getElementById("save").onclick = ()=>{
+    st.name = document.getElementById("gname").value || st.name;
+    st.base = Number(document.getElementById("base").value)||st.base;
+    st.tai = Number(document.getElementById("tai").value)||st.tai;
+    st.passDealerOnDraw = document.getElementById("passDraw").checked;
+    st.autoCalcDealerFan = document.getElementById("autoZ").checked;
+    st.autoCalcLianZhuang = document.getElementById("autoL").checked;
+    st.jackpotEnabled = document.getElementById("jpOn").checked;
+    st.jackpotPerDraw = Number(document.getElementById("jpPay").value)||0;
+    saveStore(); closeSheet(); render(); toast("設定已更新");
+  };
+}
+
+function endSession(){
+  if(!confirm("結束牌局並存入歷史？現時賽果會保留喺歷史。")) return;
+  const s = deepClone(state.session);
+  s.finished = true;
+  s.finishedAt = Date.now();
+  state.history.push(s);
+  state.store.history = state.history;
+  state.session = null;
+  state.store.session = null;
+  saveStore();
+  closeSheet(); render(); toast("牌局已存檔");
+}
+
+function openInfo(){
+  openSheet('<button class="sheet-close" id="sc">✕</button><h2>App 資訊</h2>'+
+    '<div class="card"><p>麻雀計番（香港／台灣）</p><p class="small">離線網頁版 · 無廣告 · 資料只存瀏覽器 localStorage</p>'+
+    '<p class="small">預設台灣底/台計法。莊番 = 1 + 2×連莊數。過莊順序：下→右→上→左。</p>'+
+    '<p class="small">拉／踢半可手動輸入；特別賞罰 0.5–5（底/台/分）。番數上限 600。</p></div>');
+  document.getElementById("sc").onclick = closeSheet;
+}
+
+function rollDice(){
+  const d1 = 1+Math.floor(Math.random()*6);
+  const d2 = 1+Math.floor(Math.random()*6);
+  const d3 = 1+Math.floor(Math.random()*6);
+  openSheet('<button class="sheet-close" id="sc">✕</button><h2>擲骰</h2>'+
+    '<div style="font-size:48px;text-align:center;letter-spacing:8px;margin:20px 0">🎲'+d1+' 🎲'+d2+' 🎲'+d3+'</div>'+
+    '<p style="text-align:center;font-size:22px;font-weight:800">總點 '+(d1+d2+d3)+'</p>'+
+    '<button class="btn block" id="again">再擲</button>');
+  document.getElementById("sc").onclick = closeSheet;
+  document.getElementById("again").onclick = rollDice;
+}
+
+document.getElementById("btnMenu").addEventListener("click", openMenu);
+document.getElementById("btnDice").addEventListener("click", rollDice);
+document.querySelectorAll(".tab").forEach(tab=>{
+  tab.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    tab.classList.add("active");
+    state.tab = tab.getAttribute("data-tab");
+    render();
+  });
+});
+
+// Self-test scoring examples at boot (console)
+(function selfTest(){
+  const s = newSession(defaultSettings(), [0,1,2,3].map(i=>makePlayer("P"+(i+1), AVATARS[i])));
+  const tests = [];
+  function check(name, got, expect){ tests.push({name, ok: got===expect, got, expect}); }
+  // dealer zimou 0
+  s.dealerSeat=0; s.consecutiveDealer=0;
+  let r = computeWin(s,{winnerSeat:0,discardSeat:"self",fan:0,laKick:0,fakeWin:false});
+  check("dealer zimou 0", r.breakdown.total, 18);
+  r = computeWin(s,{winnerSeat:0,discardSeat:"self",fan:8,laKick:0,fakeWin:false});
+  check("dealer zimou 8", r.breakdown.total, 42);
+  s.consecutiveDealer=1;
+  r = computeWin(s,{winnerSeat:1,discardSeat:"self",fan:14,laKick:0,fakeWin:false});
+  check("nondealer zimou 14", r.breakdown.total, 60);
+  check("nondealer zimou deltas", JSON.stringify(r.deltas), JSON.stringify([
+    // dealer seat0 pays 19+3=22, seat2 pays19, seat3 pays19, winner+60
+    -22, 60, -19, -19
+  ]));
+  s.consecutiveDealer=2;
+  r = computeWin(s,{winnerSeat:1,discardSeat:"self",fan:22,laKick:69.5,fakeWin:false});
+  check("zimou 22 +kick", r.breakdown.total, 155.5);
+  r = computeWin(s,{winnerSeat:1,discardSeat:"self",fan:109,laKick:69.5,fakeWin:false});
+  check("zimou 109 +kick", r.breakdown.total, 416.5);
+  s.consecutiveDealer=0;
+  r = computeWin(s,{winnerSeat:0,discardSeat:1,fan:8,laKick:0,fakeWin:false});
+  check("discard 8", r.breakdown.total, 14);
+  r = computeWin(s,{winnerSeat:0,discardSeat:"self",fan:30,laKick:11,fakeWin:true});
+  check("fake -30", r.breakdown.total, -117);
+  r = computeWin(s,{winnerSeat:0,discardSeat:"self",fan:33,laKick:11,fakeWin:true});
+  check("fake -33", r.breakdown.total, -126);
+  r = computeWin(s,{winnerSeat:0,discardSeat:"self",fan:31,laKick:11,fakeWin:true});
+  check("fake -31", r.breakdown.total, -120);
+  const failed = tests.filter(t=>!t.ok);
+  console.log("[mahjong self-test]", failed.length? failed : "ALL PASS", tests);
+  window.__mahjongTests = tests;
+})();
+
+render();
+
+// PWA: register service worker (only over http/https, not file://)
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").then((reg) => {
+      console.log("[pwa] service worker registered", reg.scope);
+    }).catch((err) => console.warn("[pwa] service worker registration failed", err));
+  });
+}
+</script>
+</body>
+</html>
